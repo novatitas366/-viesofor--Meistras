@@ -77,6 +77,10 @@ public class Vehicle {
         this.waitTime += dt;
     }
 
+    public void resetWaitTime() {
+        this.waitTime = 0.0;
+    }
+
     public boolean hasExited() {
         return hasExited;
     }

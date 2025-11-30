@@ -4,7 +4,7 @@ import com.trafficgrid.model.*;
 
 import java.util.List;
 
-public class CollisionSystem {
+public class CollisionSystem implements GameSystem {
     private boolean collisionDetected;
     private String collisionReason;
 
@@ -13,7 +13,12 @@ public class CollisionSystem {
         this.collisionReason = "";
     }
 
-    public void checkCollisions(List<Vehicle> vehicles) {
+    @Override
+    public void update(List<Vehicle> vehicles, double deltaTime) {
+        checkCollisions(vehicles);
+    }
+
+    private void checkCollisions(List<Vehicle> vehicles) {
         collisionDetected = false;
         collisionReason = "";
 
@@ -62,6 +67,7 @@ public class CollisionSystem {
         return collisionReason;
     }
 
+    @Override
     public void reset() {
         collisionDetected = false;
         collisionReason = "";

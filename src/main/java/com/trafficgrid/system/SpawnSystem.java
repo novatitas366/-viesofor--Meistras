@@ -6,7 +6,7 @@ import com.trafficgrid.model.*;
 import java.util.List;
 import java.util.Random;
 
-public class SpawnSystem {
+public class SpawnSystem implements GameSystem {
     private final Grid grid;
     private final Random random;
     private double gameTime;
@@ -14,12 +14,13 @@ public class SpawnSystem {
 
     public SpawnSystem(Grid grid) {
         this.grid = grid;
-        this.random = new Random(Config.RANDOM_SEED);
+        this.random = new Random();
         this.gameTime = 0.0;
         this.currentSpawnRate = Config.INITIAL_SPAWN_RATE;
     }
 
-    public void update(double dt, List<Vehicle> vehicles) {
+    @Override
+    public void update(List<Vehicle> vehicles, double dt) {
         gameTime += dt;
 
         int timeBracket = (int) (gameTime / 30.0);
@@ -60,5 +61,11 @@ public class SpawnSystem {
 
     public double getCurrentSpawnRate() {
         return currentSpawnRate;
+    }
+
+    @Override
+    public void reset() {
+        this.gameTime = 0.0;
+        this.currentSpawnRate = Config.INITIAL_SPAWN_RATE;
     }
 }

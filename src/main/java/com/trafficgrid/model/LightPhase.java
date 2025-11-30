@@ -5,5 +5,13 @@ public enum LightPhase {
 
     YELLOW,
 
-    RED
+    RED;
+
+    public LightPhase next() {
+        return switch (this) {
+            case GREEN -> YELLOW;
+            case YELLOW -> RED;
+            case RED -> GREEN;
+        };
+    }
 }

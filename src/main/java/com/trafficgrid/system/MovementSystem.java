@@ -5,7 +5,7 @@ import com.trafficgrid.model.*;
 import java.util.List;
 import java.util.Map;
 
-public class MovementSystem {
+public class MovementSystem implements GameSystem {
     private final Grid grid;
     private final Map<Direction, TrafficLight> lights;
 
@@ -14,7 +14,17 @@ public class MovementSystem {
         this.lights = lights;
     }
 
-    public void computeIntents(List<Vehicle> vehicles, double dt) {
+    @Override
+    public void update(List<Vehicle> vehicles, double dt) {
+        computeIntents(vehicles, dt);
+        resolveAndCommit(vehicles, dt);
+    }
+
+    @Override
+    public void reset() {
+    }
+
+    private void computeIntents(List<Vehicle> vehicles, double dt) {
         for (Vehicle v : vehicles) {
             if (v.hasExited()) {
                 continue;
@@ -33,7 +43,7 @@ public class MovementSystem {
         }
     }
 
-    public void resolveAndCommit(List<Vehicle> vehicles, double dt) {
+    private void resolveAndCommit(List<Vehicle> vehicles, double dt) {
         grid.clearOccupancy();
 
         for (Vehicle v : vehicles) {
@@ -44,7 +54,6 @@ public class MovementSystem {
             int nextX = v.getIntentX();
             int nextY = v.getIntentY();
 
-            // Check if out of bounds (exit)
             if (!grid.isInBounds(nextX, nextY)) {
                 v.setExited(true);
                 continue;
@@ -83,6 +92,7 @@ public class MovementSystem {
 
                 if (actuallyMoved) {
                     v.resetCooldown(com.trafficgrid.Config.VEHICLE_MOVE_COOLDOWN);
+                    v.resetWaitTime();
                 }
             }
 
@@ -105,7 +115,11 @@ public class MovementSystem {
             return false;
         }
 
-        if (currentCell.getType() == CellType.STOP_LINE) {
+        if (currentCell.getType() == CellType.INTERSECTION) {
+            return true;
+        }
+
+        if (currentCell.getType() == CellType.STOP_LINE && nextCell.getType() == CellType.INTERSECTION) {
             Direction approach = getApproachDirection(v);
             if (approach != null) {
                 TrafficLight light = lights.get(approach);

@@ -5,7 +5,7 @@ import com.trafficgrid.model.*;
 
 import java.util.*;
 
-public class CongestionSystem {
+public class CongestionSystem implements GameSystem {
     private final Grid grid;
     private final Map<Direction, Integer> queueLengths;
     private final Map<Direction, Double> congestionTimers;
@@ -28,6 +28,7 @@ public class CongestionSystem {
         this.failureReason = "";
     }
 
+    @Override
     public void update(List<Vehicle> vehicles, double dt) {
         for (Direction d : Direction.values()) {
             queueLengths.put(d, 0);
@@ -43,7 +44,7 @@ public class CongestionSystem {
                 continue;
             }
 
-            if ((cell.getType() == CellType.ROAD || cell.getType() == CellType.STOP_LINE) && v.getWaitTime() > 0.5) {
+            if ((cell.getType() == CellType.ROAD || cell.getType() == CellType.STOP_LINE) && v.getWaitTime() > 0.6) {
                 Direction approach = determineApproach(v);
                 if (approach != null) {
                     queueLengths.put(approach, queueLengths.get(approach) + 1);
@@ -123,6 +124,7 @@ public class CongestionSystem {
         return totalWaitTime / totalVehiclesSampled;
     }
 
+    @Override
     public void reset() {
         for (Direction d : Direction.values()) {
             queueLengths.put(d, 0);
