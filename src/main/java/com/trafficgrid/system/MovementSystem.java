@@ -47,56 +47,64 @@ public class MovementSystem implements GameSystem {
         grid.clearOccupancy();
 
         for (Vehicle v : vehicles) {
-            if (v.hasExited()) {
-                continue;
-            }
+            if (v.hasExited()) continue;
 
-            int nextX = v.getIntentX();
-            int nextY = v.getIntentY();
+            if (handleVehicleExit(v)) continue;
 
-            if (!grid.isInBounds(nextX, nextY)) {
-                v.setExited(true);
-                continue;
-            }
-
-            Cell nextCell = grid.getCell(nextX, nextY);
-            if (nextCell == null) {
-                v.setExited(true);
-                continue;
-            }
-
-            boolean blocked = false;
-            for (Vehicle other : vehicles) {
-                if (other.getId() != v.getId() && !other.hasExited()) {
-                    if (other.getDirection() == v.getDirection()) {
-                        if (other.getX() == nextX && other.getY() == nextY) {
-                            blocked = true;
-                            break;
-                        }
-                        if (other.getIntentX() == nextX && other.getIntentY() == nextY) {
-                            blocked = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (blocked) {
-                v.stayInPlace();
-                v.commitIntent();
-                v.addWaitTime(dt);
-            } else {
-                boolean actuallyMoved = (v.getIntentX() != v.getX() || v.getIntentY() != v.getY());
-
-                v.commitIntent();
-
-                if (actuallyMoved) {
-                    v.resetCooldown(com.trafficgrid.Config.VEHICLE_MOVE_COOLDOWN);
-                    v.resetWaitTime();
-                }
-            }
+            boolean blocked = isBlockedBySameDirection(v, vehicles);
+            processMovement(v, blocked, dt);
 
             grid.getCell(v.getX(), v.getY()).setOccupied(true);
+        }
+    }
+
+    private boolean handleVehicleExit(Vehicle v) {
+        int nextX = v.getIntentX();
+        int nextY = v.getIntentY();
+
+        if (!grid.isInBounds(nextX, nextY)) {
+            v.setExited(true);
+            return true;
+        }
+
+        Cell nextCell = grid.getCell(nextX, nextY);
+        if (nextCell == null) {
+            v.setExited(true);
+            return true;
+        }
+
+        return false;
+    }
+
+    private boolean isBlockedBySameDirection(Vehicle v, List<Vehicle> vehicles) {
+        int nextX = v.getIntentX();
+        int nextY = v.getIntentY();
+
+        for (Vehicle other : vehicles) {
+            if (other.getId() == v.getId() || other.hasExited()) continue;
+            if (other.getDirection() != v.getDirection()) continue;
+
+            if ((other.getX() == nextX && other.getY() == nextY) ||
+                (other.getIntentX() == nextX && other.getIntentY() == nextY)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void processMovement(Vehicle v, boolean blocked, double dt) {
+        if (blocked) {
+            v.stayInPlace();
+            v.commitIntent();
+            v.addWaitTime(dt);
+        } else {
+            boolean actuallyMoved = (v.getIntentX() != v.getX() || v.getIntentY() != v.getY());
+            v.commitIntent();
+
+            if (actuallyMoved) {
+                v.resetCooldown(com.trafficgrid.Config.VEHICLE_MOVE_COOLDOWN);
+                v.resetWaitTime();
+            }
         }
     }
 
@@ -119,17 +127,21 @@ public class MovementSystem implements GameSystem {
             return true;
         }
 
-        if (currentCell.getType() == CellType.STOP_LINE && nextCell.getType() == CellType.INTERSECTION) {
-            Direction approach = getApproachDirection(v);
-            if (approach != null) {
-                TrafficLight light = lights.get(approach);
-                if (light != null && light.getPhase() == LightPhase.RED) {
-                    return false;
-                }
-            }
+        return canEnterIntersection(v, currentCell, nextCell);
+    }
+
+    private boolean canEnterIntersection(Vehicle v, Cell currentCell, Cell nextCell) {
+        if (currentCell.getType() != CellType.STOP_LINE || nextCell.getType() != CellType.INTERSECTION) {
+            return true;
         }
 
-        return true;
+        Direction approach = getApproachDirection(v);
+        if (approach == null) {
+            return true;
+        }
+
+        TrafficLight light = lights.get(approach);
+        return light == null || light.getPhase() != LightPhase.RED;
     }
 
     private Direction getApproachDirection(Vehicle v) {

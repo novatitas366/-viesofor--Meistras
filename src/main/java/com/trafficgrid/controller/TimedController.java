@@ -25,45 +25,51 @@ public class TimedController extends TrafficLightController {
     public void update(double deltaTime, CongestionSystem congestionSystem) {
         timer += deltaTime;
 
-        double phaseDuration;
-        if (northSouthGreen) {
-            LightPhase nsPhase = trafficLights.get(Direction.NORTH).getPhase();
-            phaseDuration = switch (nsPhase) {
-                case GREEN -> GREEN_DURATION;
-                case YELLOW -> YELLOW_DURATION;
-                case RED -> RED_DURATION;
-            };
-        } else {
-            LightPhase ewPhase = trafficLights.get(Direction.EAST).getPhase();
-            phaseDuration = switch (ewPhase) {
-                case GREEN -> GREEN_DURATION;
-                case YELLOW -> YELLOW_DURATION;
-                case RED -> RED_DURATION;
-            };
-        }
+        double phaseDuration = getCurrentPhaseDuration();
 
         if (timer >= phaseDuration) {
             timer = 0.0;
+            cycleCurrentAxis();
+        }
+    }
 
-            if (northSouthGreen) {
-                cycleLightPhase(Direction.NORTH);
-                cycleLightPhase(Direction.SOUTH);
+    private double getCurrentPhaseDuration() {
+        Direction referenceDir = northSouthGreen ? Direction.NORTH : Direction.EAST;
+        LightPhase currentPhase = trafficLights.get(referenceDir).getPhase();
+        return switch (currentPhase) {
+            case GREEN -> GREEN_DURATION;
+            case YELLOW -> YELLOW_DURATION;
+            case RED -> RED_DURATION;
+        };
+    }
 
-                if (trafficLights.get(Direction.NORTH).getPhase() == LightPhase.RED) {
-                    northSouthGreen = false;
-                    trafficLights.get(Direction.EAST).setPhase(LightPhase.GREEN);
-                    trafficLights.get(Direction.WEST).setPhase(LightPhase.GREEN);
-                }
-            } else {
-                cycleLightPhase(Direction.EAST);
-                cycleLightPhase(Direction.WEST);
+    private void cycleCurrentAxis() {
+        if (northSouthGreen) {
+            cycleNorthSouthAxis();
+        } else {
+            cycleEastWestAxis();
+        }
+    }
 
-                if (trafficLights.get(Direction.EAST).getPhase() == LightPhase.RED) {
-                    northSouthGreen = true;
-                    trafficLights.get(Direction.NORTH).setPhase(LightPhase.GREEN);
-                    trafficLights.get(Direction.SOUTH).setPhase(LightPhase.GREEN);
-                }
-            }
+    private void cycleNorthSouthAxis() {
+        cycleLightPhase(Direction.NORTH);
+        cycleLightPhase(Direction.SOUTH);
+
+        if (trafficLights.get(Direction.NORTH).getPhase() == LightPhase.RED) {
+            northSouthGreen = false;
+            trafficLights.get(Direction.EAST).setPhase(LightPhase.GREEN);
+            trafficLights.get(Direction.WEST).setPhase(LightPhase.GREEN);
+        }
+    }
+
+    private void cycleEastWestAxis() {
+        cycleLightPhase(Direction.EAST);
+        cycleLightPhase(Direction.WEST);
+
+        if (trafficLights.get(Direction.EAST).getPhase() == LightPhase.RED) {
+            northSouthGreen = true;
+            trafficLights.get(Direction.NORTH).setPhase(LightPhase.GREEN);
+            trafficLights.get(Direction.SOUTH).setPhase(LightPhase.GREEN);
         }
     }
 

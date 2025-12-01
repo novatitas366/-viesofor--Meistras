@@ -30,57 +30,74 @@ public class CongestionSystem implements GameSystem {
 
     @Override
     public void update(List<Vehicle> vehicles, double dt) {
+        resetQueueLengths();
+        countQueuedVehicles(vehicles);
+        boolean anyQueues = checkCongestionFailure(dt);
+        logQueueStatus(anyQueues);
+    }
+
+    private void resetQueueLengths() {
         for (Direction d : Direction.values()) {
             queueLengths.put(d, 0);
         }
+    }
 
+    private void countQueuedVehicles(List<Vehicle> vehicles) {
         for (Vehicle v : vehicles) {
-            if (v.hasExited()) {
-                continue;
-            }
+            if (v.hasExited()) continue;
 
             Cell cell = grid.getCell(v.getX(), v.getY());
-            if (cell == null) {
-                continue;
-            }
+            if (cell == null) continue;
 
-            if ((cell.getType() == CellType.ROAD || cell.getType() == CellType.STOP_LINE) && v.getWaitTime() > 0.6) {
+            if (isVehicleQueued(cell, v)) {
                 Direction approach = determineApproach(v);
                 if (approach != null) {
                     queueLengths.put(approach, queueLengths.get(approach) + 1);
                 }
             }
         }
+    }
 
+    private boolean isVehicleQueued(Cell cell, Vehicle v) {
+        return (cell.getType() == CellType.ROAD || cell.getType() == CellType.STOP_LINE) && v.getWaitTime() > 0.6;
+    }
+
+    private boolean checkCongestionFailure(double dt) {
         boolean anyQueues = false;
         for (Direction d : Direction.values()) {
             int queueLen = queueLengths.get(d);
-            if (queueLen > 0) {
-                anyQueues = true;
-            }
-            if (queueLen > Config.MAX_QUEUE_LENGTH) {
-                congestionTimers.put(d, congestionTimers.get(d) + dt);
-                System.out.println("WARNING: " + d + " queue = " + queueLen +
-                                   " (limit: " + Config.MAX_QUEUE_LENGTH +
-                                   "), timer: " + String.format("%.1f", congestionTimers.get(d)) +
-                                   "s / " + Config.CONGESTION_TIMEOUT + "s");
+            if (queueLen > 0) anyQueues = true;
 
-                if (congestionTimers.get(d) >= Config.CONGESTION_TIMEOUT) {
-                    congestionFailure = true;
-                    failureReason = "Queue from " + d + " exceeded " + Config.MAX_QUEUE_LENGTH +
-                            " vehicles for " + Config.CONGESTION_TIMEOUT + " seconds";
-                    System.out.println("GAME OVER: " + failureReason);
-                }
+            if (queueLen > Config.MAX_QUEUE_LENGTH) {
+                updateCongestionTimer(d, dt, queueLen);
             } else {
                 congestionTimers.put(d, 0.0);
             }
         }
+        return anyQueues;
+    }
 
+    private void updateCongestionTimer(Direction d, double dt, int queueLen) {
+        congestionTimers.put(d, congestionTimers.get(d) + dt);
+        System.out.println("WARNING: " + d + " queue = " + queueLen +
+                " (limit: " + Config.MAX_QUEUE_LENGTH +
+                "), timer: " + String.format("%.1f", congestionTimers.get(d)) +
+                "s / " + Config.CONGESTION_TIMEOUT + "s");
+
+        if (congestionTimers.get(d) >= Config.CONGESTION_TIMEOUT) {
+            congestionFailure = true;
+            failureReason = "Queue from " + d + " exceeded " + Config.MAX_QUEUE_LENGTH +
+                    " vehicles for " + Config.CONGESTION_TIMEOUT + " seconds";
+            System.out.println("GAME OVER: " + failureReason);
+        }
+    }
+
+    private void logQueueStatus(boolean anyQueues) {
         if (anyQueues && Math.random() < 0.05) {
             System.out.println("Queue status: N=" + queueLengths.get(Direction.NORTH) +
-                             " S=" + queueLengths.get(Direction.SOUTH) +
-                             " E=" + queueLengths.get(Direction.EAST) +
-                             " W=" + queueLengths.get(Direction.WEST));
+                    " S=" + queueLengths.get(Direction.SOUTH) +
+                    " E=" + queueLengths.get(Direction.EAST) +
+                    " W=" + queueLengths.get(Direction.WEST));
         }
     }
 

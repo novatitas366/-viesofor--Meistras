@@ -68,33 +68,55 @@ public class GameLoopManager {
     private void fixedUpdate(double dt) {
         callbacks.updateGameTime(dt);
 
+        updateGameLogic(dt);
+
+        if (checkFailureConditions()) {
+            return;
+        }
+
+        cleanupExitedVehicles();
+        checkWinCondition();
+    }
+
+    private void updateGameLogic(double dt) {
         TrafficLightController lightController = callbacks.getLightController();
         CongestionSystem congestionSystem = callbacks.getCongestionSystem();
         List<GameSystem> gameSystems = callbacks.getGameSystems();
         List<Vehicle> vehicles = callbacks.getVehicles();
-        CollisionSystem collisionSystem = callbacks.getCollisionSystem();
 
         lightController.update(dt, congestionSystem);
 
         for (GameSystem system : gameSystems) {
             system.update(vehicles, dt);
         }
+    }
+
+    private boolean checkFailureConditions() {
+        CollisionSystem collisionSystem = callbacks.getCollisionSystem();
+        CongestionSystem congestionSystem = callbacks.getCongestionSystem();
 
         if (collisionSystem.isCollisionDetected()) {
             callbacks.onGameLost(collisionSystem.getCollisionReason());
-            return;
+            return true;
         }
 
         if (congestionSystem.isCongestionFailure()) {
             callbacks.onGameLost(congestionSystem.getFailureReason());
-            return;
+            return true;
         }
 
+        return false;
+    }
+
+    private void cleanupExitedVehicles() {
+        List<Vehicle> vehicles = callbacks.getVehicles();
         int beforeCount = vehicles.size();
         vehicles.removeIf(Vehicle::hasExited);
         int afterCount = vehicles.size();
         callbacks.onVehiclesPassed(beforeCount - afterCount);
+    }
 
+    private void checkWinCondition() {
         if (callbacks.getGameTime() >= Config.TARGET_SURVIVE_TIME) {
             callbacks.onGameWon();
         }

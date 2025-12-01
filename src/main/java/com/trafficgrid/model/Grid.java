@@ -22,31 +22,36 @@ public class Grid {
 
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                CellType type = CellType.SIDEWALK;
-
-                boolean inIntersectionX = x >= centerX - INTERSECTION_SIZE / 2 && x <= centerX + INTERSECTION_SIZE / 2;
-                boolean inIntersectionY = y >= centerY - INTERSECTION_SIZE / 2 && y <= centerY + INTERSECTION_SIZE / 2;
-
-                if (inIntersectionX && inIntersectionY) {
-                    type = CellType.INTERSECTION;
-                } else {
-                    if (x >= centerX - LANE_WIDTH && x <= centerX + LANE_WIDTH) {
-                        type = CellType.ROAD;
-                        if (y == centerY - INTERSECTION_SIZE / 2 - 1 || y == centerY + INTERSECTION_SIZE / 2 + 1) {
-                            type = CellType.STOP_LINE;
-                        }
-                    }
-                    if (y >= centerY - LANE_WIDTH && y <= centerY + LANE_WIDTH) {
-                        type = CellType.ROAD;
-                        if (x == centerX - INTERSECTION_SIZE / 2 - 1 || x == centerX + INTERSECTION_SIZE / 2 + 1) {
-                            type = CellType.STOP_LINE;
-                        }
-                    }
-                }
-
-                cells[y][x] = new Cell(x, y, type);
+                cells[y][x] = new Cell(x, y, determineCellType(x, y, centerX, centerY));
             }
         }
+    }
+
+    private CellType determineCellType(int x, int y, int centerX, int centerY) {
+        boolean inIntersectionX = x >= centerX - INTERSECTION_SIZE / 2 && x <= centerX + INTERSECTION_SIZE / 2;
+        boolean inIntersectionY = y >= centerY - INTERSECTION_SIZE / 2 && y <= centerY + INTERSECTION_SIZE / 2;
+
+        if (inIntersectionX && inIntersectionY) {
+            return CellType.INTERSECTION;
+        }
+
+        return determineRoadType(x, y, centerX, centerY);
+    }
+
+    private CellType determineRoadType(int x, int y, int centerX, int centerY) {
+        if (x >= centerX - LANE_WIDTH && x <= centerX + LANE_WIDTH) {
+            if (y == centerY - INTERSECTION_SIZE / 2 - 1 || y == centerY + INTERSECTION_SIZE / 2 + 1) {
+                return CellType.STOP_LINE;
+            }
+            return CellType.ROAD;
+        }
+        if (y >= centerY - LANE_WIDTH && y <= centerY + LANE_WIDTH) {
+            if (x == centerX - INTERSECTION_SIZE / 2 - 1 || x == centerX + INTERSECTION_SIZE / 2 + 1) {
+                return CellType.STOP_LINE;
+            }
+            return CellType.ROAD;
+        }
+        return CellType.SIDEWALK;
     }
 
     public Cell getCell(int x, int y) {

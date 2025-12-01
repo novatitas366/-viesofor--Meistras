@@ -41,37 +41,44 @@ public class AdaptiveController extends TrafficLightController {
         LightPhase currentPhase = getCurrentPhase();
 
         if (currentPhase == LightPhase.YELLOW) {
-            if (currentPhaseTimer >= YELLOW_DURATION) {
-                beginClearancePhase();
-            }
+            handleYellowPhase();
             return;
         }
 
-        if (currentPhase != LightPhase.GREEN) {
+        if (currentPhase == LightPhase.GREEN) {
+            handleGreenPhase(congestionSystem);
+        }
+    }
+
+    private void handleYellowPhase() {
+        if (currentPhaseTimer >= YELLOW_DURATION) {
+            beginClearancePhase();
+        }
+    }
+
+    private void handleGreenPhase(CongestionSystem congestionSystem) {
+        if (currentPhaseTimer < MIN_GREEN_TIME) {
             return;
+        }
+
+        if (shouldSwitchPhase(congestionSystem)) {
+            schedulePhaseSwitch();
+        }
+    }
+
+    private boolean shouldSwitchPhase(CongestionSystem congestionSystem) {
+        if (currentPhaseTimer >= MAX_GREEN_TIME) {
+            return true;
         }
 
         Map<Direction, Integer> queueLengths = congestionSystem.getQueueLengths();
         int northSouthQueue = queueLengths.get(Direction.NORTH) + queueLengths.get(Direction.SOUTH);
         int eastWestQueue = queueLengths.get(Direction.EAST) + queueLengths.get(Direction.WEST);
 
-        if (currentPhaseTimer < MIN_GREEN_TIME) {
-            return;
+        if (northSouthGreen && eastWestQueue > northSouthQueue + QUEUE_THRESHOLD) {
+            return true;
         }
-
-        boolean shouldSwitch = currentPhaseTimer >= MAX_GREEN_TIME;
-
-        if (!shouldSwitch) {
-            if (northSouthGreen && eastWestQueue > northSouthQueue + QUEUE_THRESHOLD) {
-                shouldSwitch = true;
-            } else if (!northSouthGreen && northSouthQueue > eastWestQueue + QUEUE_THRESHOLD) {
-                shouldSwitch = true;
-            }
-        }
-
-        if (shouldSwitch) {
-            schedulePhaseSwitch();
-        }
+        return !northSouthGreen && northSouthQueue > eastWestQueue + QUEUE_THRESHOLD;
     }
 
     @Override
