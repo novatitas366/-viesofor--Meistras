@@ -12,7 +12,6 @@ public class Config {
     public static final double TARGET_SURVIVE_TIME = 100;
     public static final int MAX_QUEUE_LENGTH = 6;
     public static final double CONGESTION_TIMEOUT = 7.0;
-    public static final double MAX_AVERAGE_WAIT = 30.0;
 
     public static final double INITIAL_SPAWN_RATE = 0.5;
     public static final double SPAWN_RATE_INCREASE = 0.05;

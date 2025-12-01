@@ -25,14 +25,13 @@ public class HUDRenderer {
 
         String timeStr = String.format("Time: %.1f / %.0f s", gameTime, Config.TARGET_SURVIVE_TIME);
         String queueStr = String.format("Max Queue: %d / %d", maxQueue, Config.MAX_QUEUE_LENGTH);
-        String waitStr = String.format("Avg Wait: %.1f / %.0f s", avgWait, Config.MAX_AVERAGE_WAIT);
+        
         String passedStr = "Vehicles Passed: " + vehiclesPassed;
         String stateStr = "State: " + state;
         String controllerStr = "Controller: " + controllerName;
 
         gc.fillText(timeStr, 10, hudY);
         gc.fillText(queueStr, 10, hudY + 20);
-        gc.fillText(waitStr, 10, hudY + 40);
         gc.fillText(passedStr, 10, hudY + 60);
         gc.fillText(stateStr, 300, hudY);
         gc.fillText(controllerStr, 300, hudY + 40);

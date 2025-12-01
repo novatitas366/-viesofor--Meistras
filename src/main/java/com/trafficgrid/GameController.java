@@ -164,7 +164,6 @@ public class GameController implements InputHandler.InputCallbacks, GameLoopMana
         currentControllerIndex = (currentControllerIndex + 1) % availableControllers.length;
         lightController = availableControllers[currentControllerIndex];
         lightController.reset();
-
         System.out.println("Switched to " + lightController.getName() + " controller");
     }
 
